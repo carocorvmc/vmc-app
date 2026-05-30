@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>VMC Bikes — Consignación</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0A0A0A; font-family: 'Segoe UI', system-ui, sans-serif; }
+    select option[disabled] { color: #444; font-style: italic; }
+    ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: #111; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef } = React;
+const G = "#B9FF49", BK = "#0A0A0A";
+
+// ── CHANGE THIS to your Railway URL ──────────────────────────────────────────
+const BACKEND_URL = "https://vmc-pricing-api-production.up.railway.app";
+// ─────────────────────────────────────────────────────────────────────────────
+
+const BRANDS = ["3T","Allied","Argon 18","Banshee","Bianchi","BMC","Brompton","Canyon","Cannondale","Cervélo","Colnago","Commencal","Cube","De Rosa","Devinci","Diamondback","Enve","Evil","Factor","Felt","Fuji","Ghost","Giant","GT","Haibike","Haro","Ibis","Intense","Kona","Lapierre","Litespeed","Look","Lynskey","Marin","Merida","Mondraker","Mongoose","Moots","Niner","Norco","Nukeproof","Open Cycle","Orange","Orbea","Pinarello","Pivot","Propain","Radon","Raleigh","Revel","Ridley","Rocky Mountain","Salsa","Santa Cruz","Schwinn","Scott","Specialized","Surly","Tern","Time","Transition","Trek","Unno","Wilier","Yeti","YT Industries"];
+
+const GROUPSET_OPTIONS = ["— No especificado —",
+  "── Shimano Ruta ──","Shimano Claris (8v)","Shimano Sora (9v)","Shimano Tiagra (10v)","Shimano 105 R7000 (11v)","Shimano 105 Di2 R7150 (12v)","Shimano Ultegra R8000 (11v)","Shimano Ultegra Di2 R8150 (12v)","Shimano Dura-Ace R9100 (11v)","Shimano Dura-Ace Di2 R9250 (12v)",
+  "── Shimano MTB ──","Shimano Altus M2000 (8v)","Shimano Acera M3000 (9v)","Shimano Alivio M4000 (9v)","Shimano Deore M4100 (10v)","Shimano Deore M5100 (11v)","Shimano Deore M6100 (12v)","Shimano SLX M7100 (12v)","Shimano XT M8100 (12v)","Shimano XT Di2 M8150 (12v)","Shimano XTR M9100 (12v)","Shimano XTR Di2 M9150 (12v)",
+  "── Shimano Gravel ──","Shimano GRX RX400 (10v)","Shimano GRX RX600 (11v)","Shimano GRX RX810 (11v)","Shimano GRX Di2 RX825 (12v)",
+  "── SRAM Ruta ──","SRAM Apex (11v)","SRAM Rival (11v)","SRAM Force (11v)","SRAM Red (11v)","SRAM Apex AXS (12v)","SRAM Rival AXS (12v)","SRAM Force AXS (12v)","SRAM Red AXS (12v)",
+  "── SRAM MTB Eagle ──","SRAM SX Eagle (12v)","SRAM NX Eagle (12v)","SRAM GX Eagle (12v)","SRAM GX Eagle AXS (12v)","SRAM X01 Eagle (12v)","SRAM X01 Eagle AXS (12v)","SRAM XX1 Eagle (12v)","SRAM XX Eagle AXS (12v)","SRAM XX SL Eagle AXS (12v)","SRAM T-Type Eagle (12v)",
+  "── SRAM Gravel ──","SRAM Apex XPLR AXS (12v)","SRAM Rival XPLR AXS (12v)","SRAM Force XPLR AXS (12v)","SRAM Red XPLR AXS (13v)",
+  "── Campagnolo ──","Campagnolo Chorus (12v)","Campagnolo Record (12v)","Campagnolo Super Record (12v)","Campagnolo Super Record Wireless (13v)","Campagnolo Ekar Gravel (13v)",
+  "── Otros ──","MicroShift","FSA","Rotor","SunRace","Sensah","Ltwoo","Época / vintage","Otro…"];
+
+const SIZE_OPTIONS = ["— No especificado —","── S/M/L ──","XXS","XS","S","S/M","M","M/L","L","XL","XXL","── Ruta / cm ──","44","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","── MTB / pulgadas ──",'13"','14"','15"','16"','17"','18"','19"','20"','21"','22"',"Otro…"];
+const BIKE_TYPES = ["Ruta","MTB Trail","MTB XC","MTB Enduro","MTB Downhill","Gravel","Ciclocross","Urbana / Híbrida","BMX","E-Bike","Infantil","TT / Triatlón","Pista / Track"];
+const MATERIALS = ["Carbono","Aluminio","Acero","Titanio","Fibra de vidrio"];
+const COLORS = ["Negro","Blanco","Rojo","Azul","Verde","Amarillo","Naranja","Gris","Plateado","Celeste","Morado","Rosa","Multicolor"];
+const HEADSET_TYPES = ["Integrado / press-fit","Semi-integrado","Externo (clásico)","Ahead / A-Head"];
+const CABLE_ROUTING = ["Interno (totalmente)","Interno parcial","Externo"];
+const COCKPIT_TYPES = ["Manubrio + potencia separados","Integrado 1 pieza","Semi-integrado"];
+const WHEEL_BRANDS = ["Stock / originales","Mavic","Zipp","Enve","Reynolds","Roval","DT Swiss","Hunt","Princeton","Boyd","Fulcrum","Campagnolo","American Classic"];
+const BB_UPGRADE = ["Stock original","Ceramic Speed","CeramicSPEED Coated","Token Ninja","Enduro Bearings","Kogel","Kogel Kolossos","Chris King","Phil Wood"];
+const CONDITIONS = ["Excelente","Muy bueno","Bueno","Regular"];
+const COMMISSIONS = [{max:200,rate:0.30,label:"≤ $200"},{max:500,rate:0.25,label:"$201–$500"},{max:1000,rate:0.20,label:"$501–$1,000"},{max:Infinity,rate:0.15,label:"> $1,000"}];
+
+const getComm = p => { const t = COMMISSIONS.find(c=>p<=c.max)||COMMISSIONS[3]; return {rate:t.rate,amount:p*t.rate,net:p*(1-t.rate)}; };
+const inp = {width:"100%",background:"#111",border:"1.5px solid #222",borderRadius:10,color:"#fff",padding:"10px 12px",fontSize:14,outline:"none",boxSizing:"border-box",WebkitAppearance:"none",appearance:"none"};
+const lbl = {color:"#888",fontSize:12,fontWeight:600,letterSpacing:0.5,marginBottom:4,display:"block"};
+const Sec = ({t}) => <div style={{color:G,fontSize:11,fontWeight:800,letterSpacing:1,marginBottom:10}}>{t}</div>;
+
+function SmartSelect({label,options,value,onChange}){
+  const known = options.filter(o=>!o.startsWith("──")&&o!=="Otro…"&&!o.startsWith("—"));
+  const isCustom = value && !known.includes(value);
+  const [show,setShow] = useState(isCustom);
+  const [custom,setCustom] = useState(isCustom?value:"");
+  const handle = e => {
+    const v = e.target.value;
+    if(v==="Otro…"){setShow(true);setCustom("");onChange("");}
+    else if(v.startsWith("──")||v.startsWith("—")){}
+    else{setShow(false);onChange(v);}
+  };
+  return <div>
+    {label&&<label style={lbl}>{label}</label>}
+    <select style={inp} value={show?"Otro…":(value||options[0])} onChange={handle}>
+      {options.map((o,i)=><option key={i} value={o} disabled={o.startsWith("──")} style={o.startsWith("──")?{color:"#444",fontStyle:"italic"}:{}}>{o}</option>)}
+    </select>
+    {show&&<input autoFocus style={{...inp,marginTop:6,borderColor:G}} placeholder="Escribe aquí…" value={custom} onChange={e=>{setCustom(e.target.value);onChange(e.target.value);}}/>}
+  </div>;
+}
+
+function PhotoUpload({photos,setPhotos}){
+  const ref = useRef();
+  const handle = e => Array.from(e.target.files).forEach(f=>{
+    const r=new FileReader(); r.onload=ev=>setPhotos(p=>[...p,{url:ev.target.result,name:f.name}]); r.readAsDataURL(f);
+  });
+  return <div>
+    <div onClick={()=>ref.current.click()} style={{border:`2px dashed ${G}`,borderRadius:12,padding:"16px",textAlign:"center",cursor:"pointer",background:"rgba(185,255,73,0.03)"}}>
+      <div style={{fontSize:26}}>📷</div>
+      <div style={{color:G,fontWeight:700,fontSize:12,marginTop:3}}>Agregar fotos</div>
+      <div style={{color:"#444",fontSize:11,marginTop:2}}>JPG, PNG — múltiples</div>
+      <input ref={ref} type="file" accept="image/*" multiple hidden onChange={handle}/>
+    </div>
+    {photos.length>0&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>
+      {photos.map((p,i)=><div key={i} style={{position:"relative"}}>
+        <img src={p.url} alt="" style={{width:64,height:64,objectFit:"cover",borderRadius:8,border:"1.5px solid #333"}}/>
+        <button onClick={()=>setPhotos(p=>p.filter((_,j)=>j!==i))} style={{position:"absolute",top:-5,right:-5,background:"#ff4444",color:"#fff",border:"none",borderRadius:"50%",width:17,height:17,fontSize:10,cursor:"pointer",lineHeight:"17px",textAlign:"center",padding:0}}>×</button>
+      </div>)}
+    </div>}
+  </div>;
+}
+
+function AIPricing({form,photos,onPriceSet}){
+  const [loading,setLoading]=useState(false);
+  const [result,setResult]=useState(null);
+  const [step,setStep]=useState("");
+  const [error,setError]=useState(null);
+
+  const run = async()=>{
+    if(!form.brand||!form.condition){setError("Necesitas al menos marca y condición.");return;}
+    setLoading(true);setError(null);setResult(null);
+    try{
+      const payload={bike:form};
+      if(photos&&photos.length>0){
+        setStep("📸 Preparando foto…");
+        const d=photos[0].url,ci=d.indexOf(",");
+        if(ci!==-1){
+          payload.photoBase64=d.slice(ci+1);
+          payload.photoMediaType=d.startsWith("data:image/png")?"image/png":d.startsWith("data:image/webp")?"image/webp":"image/jpeg";
+        }
+      }
+      setStep("🔍 Analizando bici y buscando precios…");
+      const res=await fetch(`${BACKEND_URL}/price`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const data=await res.json();
+      if(!res.ok||!data.success)throw new Error(data.error||`Error ${res.status}`);
+      setResult(data.result);setStep("");
+    }catch(e){setError(e.message);setStep("");}
+    setLoading(false);
+  };
+
+  return <div style={{background:"rgba(185,255,73,0.04)",border:`1.5px solid ${G}`,borderRadius:14,padding:"16px",marginTop:4}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+      <div>
+        <div style={{color:G,fontWeight:800,fontSize:13,letterSpacing:1}}>⚡ PRECIO IA</div>
+        <div style={{color:"#444",fontSize:11,marginTop:1}}>Foto · Web search · 3 opciones</div>
+      </div>
+      <button onClick={run} disabled={loading} style={{background:loading?"#161616":G,color:loading?"#444":BK,border:`1.5px solid ${loading?"#2a2a2a":G}`,borderRadius:9,padding:"9px 18px",fontWeight:800,fontSize:13,cursor:loading?"wait":"pointer"}}>
+        {loading?"…":"Calcular"}
+      </button>
+    </div>
+    {step&&<div style={{background:"#080808",borderRadius:8,padding:"10px 12px",marginBottom:10,color:"#555",fontSize:11,fontFamily:"monospace"}}>⏳ {step}</div>}
+    {error&&<div style={{background:"#150000",border:"1px solid #440000",borderRadius:8,padding:"12px",marginBottom:8}}>
+      <div style={{color:"#ff5555",fontSize:12,fontWeight:700,marginBottom:6}}>❌ Error</div>
+      <div style={{color:"#ff8888",fontSize:12,lineHeight:1.6,wordBreak:"break-word"}}>{error}</div>
+    </div>}
+    {result&&<div>
+      {(result.vision_summary||result.market_summary)&&<div style={{background:"#0d0d0d",borderRadius:10,padding:"10px 12px",marginBottom:12}}>
+        {result.vision_summary&&<div style={{marginBottom:result.market_summary?6:0}}><span style={{color:"#444",fontSize:10,fontWeight:700}}>📸 FOTO: </span><span style={{color:"#777",fontSize:11,lineHeight:1.5}}>{result.vision_summary}</span></div>}
+        {result.market_summary&&<div><span style={{color:"#444",fontSize:10,fontWeight:700}}>🌐 MERCADO: </span><span style={{color:"#777",fontSize:11,lineHeight:1.5}}>{result.market_summary}</span></div>}
+      </div>}
+      <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:10}}>
+        {result.options.map((opt,i)=>{
+          const comm=getComm(opt.price);const isM=i===1;
+          return <div key={i} style={{background:isM?"rgba(185,255,73,0.07)":"#111",border:`1.5px solid ${isM?G:"#222"}`,borderRadius:12,padding:"12px 14px",cursor:"pointer"}} onClick={()=>onPriceSet(opt.price)}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:4}}>
+              <div>
+                <span style={{color:isM?G:"#888",fontWeight:800,fontSize:13}}>{opt.label}</span>
+                {isM&&<span style={{marginLeft:6,background:G,color:BK,borderRadius:4,padding:"1px 6px",fontSize:9,fontWeight:800}}>RECOMENDADO</span>}
+              </div>
+              <span style={{color:isM?G:"#ccc",fontSize:22,fontWeight:900}}>${opt.price}</span>
+            </div>
+            <div style={{color:"#555",fontSize:11,lineHeight:1.5,marginBottom:6}}>{opt.rationale}</div>
+            <div style={{display:"flex",justifyContent:"space-between",borderTop:"1px solid #1a1a1a",paddingTop:6}}>
+              <span style={{color:"#333",fontSize:11}}>VMC ({Math.round(comm.rate*100)}%)</span>
+              <span style={{color:isM?G:"#555",fontSize:11,fontWeight:700}}>${comm.amount.toFixed(0)} · Vendedor: ${comm.net.toFixed(0)}</span>
+            </div>
+          </div>;
+        })}
+      </div>
+      <div style={{color:"#333",fontSize:11,textAlign:"center"}}>Toca una opción para usarla como precio</div>
+    </div>}
+  </div>;
+}
+
+function Card({bike,onEdit}){
+  const comm=getComm(bike.price||0);
+  const cc={Excelente:G,"Muy bueno":"#7eefc7",Bueno:"#f0c070",Regular:"#f08080"}[bike.condition]||"#ccc";
+  return <div style={{background:"#111",border:"1.5px solid #1e1e1e",borderRadius:14,overflow:"hidden"}}>
+    {bike.photos?.[0]?<img src={bike.photos[0].url} alt="" style={{width:"100%",height:140,objectFit:"cover"}}/>
+      :<div style={{height:100,background:"#161616",display:"flex",alignItems:"center",justifyContent:"center",fontSize:36}}>🚲</div>}
+    <div style={{padding:"12px 14px 14px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:4}}>
+        <div style={{flex:1,paddingRight:8}}>
+          <div style={{color:"#fff",fontWeight:800,fontSize:15}}>{bike.brand} {bike.model}</div>
+          <div style={{color:"#555",fontSize:11,marginTop:2}}>{bike.bikeType} · {bike.year} · {bike.size} · {bike.material}</div>
+          {bike.groupset&&<div style={{color:"#444",fontSize:11,marginTop:1}}>{bike.groupset}</div>}
+          {(bike.wheels||bike.bb)&&<div style={{color:"#3a5a00",fontSize:11,marginTop:1}}>{[bike.wheels,bike.bb].filter(Boolean).join(" · ")}</div>}
+        </div>
+        <span style={{background:cc+"22",color:cc,borderRadius:6,padding:"2px 8px",fontSize:10,fontWeight:700,whiteSpace:"nowrap"}}>{bike.condition}</span>
+      </div>
+      {bike.price?<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:8}}>
+        <span style={{color:G,fontSize:22,fontWeight:900}}>${bike.price}</span>
+        <span style={{color:"#333",fontSize:12}}>Comisión: ${comm.amount.toFixed(0)}</span>
+      </div>:<div style={{color:"#444",fontSize:13,marginTop:6}}>Sin precio</div>}
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:6}}>
+        <div style={{color:"#3a3a3a",fontSize:11}}>📞 {bike.ownerPhone} · {bike.ownerName} · {bike.date}</div>
+        <button onClick={()=>onEdit(bike)} style={{background:"transparent",border:"1px solid #333",color:"#888",borderRadius:6,padding:"3px 10px",fontSize:11,cursor:"pointer"}}>✏️</button>
+      </div>
+    </div>
+  </div>;
+}
+
+const ADMIN_PIN="2024";
+function AdminEdit({bike,onSave,onClose}){
+  const [authed,setAuthed]=useState(false);
+  const [pin,setPin]=useState("");
+  const [pinErr,setPinErr]=useState(false);
+  const [data,setData]=useState({...bike});
+  const [photos,setPhotos]=useState(bike.photos||[]);
+  const set=k=>e=>setData(d=>({...d,[k]:e.target.value}));
+  const setV=k=>v=>setData(d=>({...d,[k]:v}));
+  const tryPin=()=>{if(pin===ADMIN_PIN){setAuthed(true);setPinErr(false);}else setPinErr(true);};
+
+  if(!authed)return <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.92)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:100}}>
+    <div style={{background:"#111",border:`1.5px solid ${G}`,borderRadius:16,padding:"28px 24px",width:280,textAlign:"center"}}>
+      <div style={{fontSize:32,marginBottom:12}}>🔒</div>
+      <div style={{color:"#fff",fontWeight:800,fontSize:16,marginBottom:4}}>Modo Admin</div>
+      <div style={{color:"#555",fontSize:12,marginBottom:16}}>PIN requerido</div>
+      <input type="password" style={{...inp,textAlign:"center",fontSize:20,letterSpacing:8,marginBottom:8}} value={pin} onChange={e=>setPin(e.target.value)} onKeyDown={e=>e.key==="Enter"&&tryPin()} placeholder="••••" maxLength={6}/>
+      {pinErr&&<div style={{color:"#ff6b6b",fontSize:12,marginBottom:8}}>PIN incorrecto</div>}
+      <div style={{display:"flex",gap:8,marginTop:8}}>
+        <button onClick={onClose} style={{flex:1,background:"#1a1a1a",color:"#888",border:"none",borderRadius:8,padding:"10px",cursor:"pointer",fontWeight:700}}>Cancelar</button>
+        <button onClick={tryPin} style={{flex:1,background:G,color:BK,border:"none",borderRadius:8,padding:"10px",cursor:"pointer",fontWeight:800}}>Entrar</button>
+      </div>
+    </div>
+  </div>;
+
+  return <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.95)",zIndex:100,overflowY:"auto"}}>
+    <div style={{maxWidth:480,margin:"0 auto",padding:"16px 14px 40px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+        <div style={{color:G,fontWeight:800,fontSize:15}}>✏️ Editar bici</div>
+        <button onClick={onClose} style={{background:"#222",color:"#888",border:"none",borderRadius:8,padding:"6px 14px",cursor:"pointer",fontWeight:700}}>✕</button>
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:12}}>
+        <div style={{background:"#111",borderRadius:12,padding:"14px"}}>
+          <Sec t="CONSIGNANTE"/>
+          <div style={{display:"flex",flexDirection:"column",gap:10}}>
+            <div><label style={lbl}>Nombre</label><input style={inp} value={data.ownerName||""} onChange={set("ownerName")}/></div>
+            <div><label style={lbl}>Teléfono</label><input style={inp} value={data.ownerPhone||""} onChange={set("ownerPhone")}/></div>
+          </div>
+        </div>
+        <div style={{background:"#111",borderRadius:12,padding:"14px"}}>
+          <Sec t="BICI"/>
+          <div style={{display:"flex",flexDirection:"column",gap:10}}>
+            <SmartSelect label="Marca" options={["— —",...BRANDS,"Otro…"]} value={data.brand} onChange={setV("brand")}/>
+            <div><label style={lbl}>Modelo</label><input style={inp} value={data.model||""} onChange={set("model")}/></div>
+            <div style={{display:"flex",gap:10}}>
+              <div style={{flex:1}}><label style={lbl}>Año</label><input style={inp} type="number" value={data.year||""} onChange={set("year")}/></div>
+              <div style={{flex:1}}><SmartSelect label="Talla" options={SIZE_OPTIONS} value={data.size} onChange={setV("size")}/></div>
+            </div>
+            <div><label style={lbl}>Condición</label>
+              <select style={inp} value={data.condition} onChange={set("condition")}>{CONDITIONS.map(c=><option key={c}>{c}</option>)}</select>
+            </div>
+            <div><label style={lbl}>Grupo</label>
+              <select style={inp} value={data.groupset||""} onChange={set("groupset")}>
+                {GROUPSET_OPTIONS.map((o,i)=><option key={i} value={o.startsWith("──")||o.startsWith("—")?"":o} disabled={o.startsWith("──")} style={o.startsWith("──")?{color:"#444"}:{}}>{o}</option>)}
+              </select>
+            </div>
+          </div>
+        </div>
+        <div style={{background:"#111",borderRadius:12,padding:"14px"}}>
+          <Sec t="PRECIO"/>
+          <input style={{...inp,fontSize:22,fontWeight:900,color:G,padding:"12px"}} value={data.price||""} onChange={set("price")} placeholder="$0" type="number"/>
+          {data.price&&(()=>{const c=getComm(parseFloat(data.price)||0);return <div style={{marginTop:8,display:"flex",justifyContent:"space-between",color:"#555",fontSize:13}}><span>Comisión ({Math.round(c.rate*100)}%)</span><span style={{color:G,fontWeight:700}}>${c.amount.toFixed(0)}</span></div>;})()}
+        </div>
+        <div style={{background:"#111",borderRadius:12,padding:"14px"}}>
+          <Sec t="FOTOS"/>
+          <PhotoUpload photos={photos} setPhotos={setPhotos}/>
+        </div>
+        <div style={{display:"flex",gap:10}}>
+          <button onClick={onClose} style={{flex:1,background:"#1a1a1a",color:"#666",border:"none",borderRadius:10,padding:"13px",cursor:"pointer",fontWeight:700}}>Cancelar</button>
+          <button onClick={()=>onSave({...data,photos})} style={{flex:2,background:G,color:BK,border:"none",borderRadius:10,padding:"13px",cursor:"pointer",fontWeight:900,fontSize:15}}>Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>;
+}
+
+function CommTable(){
+  const [calc,setCalc]=useState("");
+  const n=parseFloat(calc)||0;const c=n>0?getComm(n):null;
+  return <div>
+    <div style={{background:"#111",borderRadius:14,padding:"16px",marginBottom:14}}>
+      <Sec t="TABLA DE COMISIONES VMC"/>
+      <table style={{width:"100%",borderCollapse:"collapse",fontSize:13}}>
+        <thead><tr>{["Precio","VMC","Consignante"].map(h=><th key={h} style={{color:"#444",fontWeight:600,textAlign:"left",paddingBottom:8,borderBottom:"1px solid #1a1a1a"}}>{h}</th>)}</tr></thead>
+        <tbody>{COMMISSIONS.map((t,i)=><tr key={i}>
+          <td style={{color:"#ccc",padding:"8px 0",borderBottom:"1px solid #111"}}>{t.label}</td>
+          <td style={{color:G,fontWeight:700,padding:"8px 0",borderBottom:"1px solid #111"}}>{Math.round(t.rate*100)}%</td>
+          <td style={{color:"#666",padding:"8px 0",borderBottom:"1px solid #111"}}>{Math.round((1-t.rate)*100)}%</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <div style={{background:"#111",borderRadius:14,padding:"16px",marginBottom:14}}>
+      <Sec t="CALCULADORA"/>
+      <input style={{...inp,fontSize:20,fontWeight:900,color:G,padding:"11px 14px"}} value={calc} onChange={e=>setCalc(e.target.value)} placeholder="Precio $" type="number"/>
+      {c&&<div style={{marginTop:10,display:"flex",flexDirection:"column",gap:6}}>
+        <div style={{display:"flex",justifyContent:"space-between"}}><span style={{color:"#555"}}>Comisión VMC ({Math.round(c.rate*100)}%)</span><span style={{color:G,fontWeight:800,fontSize:15}}>${c.amount.toFixed(0)}</span></div>
+        <div style={{display:"flex",justifyContent:"space-between"}}><span style={{color:"#555"}}>Al consignante</span><span style={{color:"#888",fontWeight:700,fontSize:15}}>${c.net.toFixed(0)}</span></div>
+      </div>}
+    </div>
+    <div style={{background:"#111",borderRadius:14,padding:"16px"}}>
+      <Sec t="POLÍTICA"/>
+      {[{i:"📅",t:"Periodo inicial",d:"60 días al precio acordado"},{i:"⬇️",t:"Reducción día 30",d:"Si no vende → bajamos 10%"},{i:"📦",t:"Aviso día 60",d:"Notificación por WhatsApp"},{i:"⏳",t:"Plazo de retiro",d:"10 días hábiles para retirar"},{i:"🏠",t:"Cláusula abandono",d:"Si no retira → bici pasa a VMC"},{i:"💳",t:"Pago",d:"Máx. 3 días hábiles post-venta"}].map((x,i,a)=>
+        <div key={i} style={{display:"flex",gap:10,padding:"9px 0",borderBottom:i<a.length-1?"1px solid #161616":"none"}}>
+          <span style={{fontSize:17}}>{x.i}</span>
+          <div><div style={{fontWeight:700,color:"#ccc",fontSize:13}}>{x.t}</div><div style={{color:"#444",fontSize:12,marginTop:1}}>{x.d}</div></div>
+        </div>
+      )}
+    </div>
+  </div>;
+}
+
+const INIT={ownerName:"",ownerPhone:"",bikeType:"",brand:"",model:"",year:"",size:"",material:"",color:"",condition:"",groupset:"",wheels:"",bb:"",cockpit:"",cabling:"",headset:"",extras:"",notes:""};
+
+function IntakeForm({onSave}){
+  const [form,setForm]=useState(INIT);
+  const [photos,setPhotos]=useState([]);
+  const [price,setPrice]=useState("");
+  const set=k=>v=>setForm(f=>({...f,[k]:v}));
+  const setE=k=>e=>setForm(f=>({...f,[k]:e.target.value}));
+  const comm=price?getComm(parseFloat(price)||0):null;
+  const save=()=>{
+    if(!form.ownerName||!form.brand||!form.condition){alert("Completa: nombre del consignante, marca y condición.");return;}
+    onSave({...form,photos,price:parseFloat(price)||null,id:Date.now(),date:new Date().toLocaleDateString("es-PA")});
+    setForm(INIT);setPhotos([]);setPrice("");
+  };
+  return <div style={{display:"flex",flexDirection:"column",gap:14}}>
+    <div style={{background:"#111",borderRadius:14,padding:"14px"}}>
+      <Sec t="CONSIGNANTE"/>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        <div><label style={lbl}>Nombre completo *</label><input style={inp} value={form.ownerName} onChange={setE("ownerName")} placeholder="Juan Pérez"/></div>
+        <div><label style={lbl}>Teléfono / WhatsApp *</label><input style={inp} value={form.ownerPhone} onChange={setE("ownerPhone")} placeholder="+507 6000-0000" type="tel"/></div>
+      </div>
+    </div>
+    <div style={{background:"#111",borderRadius:14,padding:"14px"}}>
+      <Sec t="LA BICI"/>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        <SmartSelect label="Tipo" options={["— Seleccionar —",...BIKE_TYPES,"Otro…"]} value={form.bikeType} onChange={set("bikeType")}/>
+        <SmartSelect label="Marca *" options={["— Seleccionar —",...BRANDS,"Otro…"]} value={form.brand} onChange={set("brand")}/>
+        <div><label style={lbl}>Modelo</label><input style={inp} value={form.model} onChange={setE("model")} placeholder="Tarmac SL7, Marlin 7…"/></div>
+        <div style={{display:"flex",gap:10}}>
+          <div style={{flex:1}}><label style={lbl}>Año</label><input style={inp} value={form.year} onChange={setE("year")} placeholder="2022" type="number"/></div>
+          <div style={{flex:1}}><SmartSelect label="Material" options={["— —",...MATERIALS,"Otro…"]} value={form.material} onChange={set("material")}/></div>
+        </div>
+        <SmartSelect label="Talla" options={SIZE_OPTIONS} value={form.size} onChange={set("size")}/>
+        <SmartSelect label="Color" options={["— Seleccionar —",...COLORS,"Otro…"]} value={form.color} onChange={set("color")}/>
+        <div><label style={lbl}>Condición *</label>
+          <select style={inp} value={form.condition} onChange={setE("condition")}>
+            <option value="">— Seleccionar —</option>{CONDITIONS.map(c=><option key={c}>{c}</option>)}
+          </select>
+        </div>
+        <div><label style={lbl}>Grupo / Componentes</label>
+          <select style={inp} value={form.groupset} onChange={setE("groupset")}>
+            {GROUPSET_OPTIONS.map((o,i)=><option key={i} value={o.startsWith("──")||o.startsWith("—")?"":o} disabled={o.startsWith("──")} style={o.startsWith("──")?{color:"#444"}:{}}>{o}</option>)}
+          </select>
+        </div>
+      </div>
+    </div>
+    <div style={{background:"#111",borderRadius:14,padding:"14px"}}>
+      <Sec t="UPGRADES & SPECS"/>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        <SmartSelect label="Ruedas" options={["— Stock —",...WHEEL_BRANDS,"Otro…"]} value={form.wheels} onChange={set("wheels")}/>
+        <SmartSelect label="Patitas / BB" options={["— Stock —",...BB_UPGRADE,"Otro…"]} value={form.bb} onChange={set("bb")}/>
+        <SmartSelect label="Cockpit" options={["— Stock —",...COCKPIT_TYPES,"Otro…"]} value={form.cockpit} onChange={set("cockpit")}/>
+        <SmartSelect label="Cables / Routing" options={["— —",...CABLE_ROUTING,"Otro…"]} value={form.cabling} onChange={set("cabling")}/>
+        <SmartSelect label="Headset" options={["— Stock —",...HEADSET_TYPES,"Otro…"]} value={form.headset} onChange={set("headset")}/>
+        <div><label style={lbl}>Extras / accesorios</label><input style={inp} value={form.extras} onChange={setE("extras")} placeholder="Power meter, luces…"/></div>
+        <div><label style={lbl}>Notas / defectos</label><textarea style={{...inp,height:70,resize:"vertical"}} value={form.notes} onChange={setE("notes")} placeholder="Raspones, piezas cambiadas…"/></div>
+      </div>
+    </div>
+    <div><label style={lbl}>FOTOS</label><PhotoUpload photos={photos} setPhotos={setPhotos}/></div>
+    <AIPricing form={form} photos={photos} onPriceSet={p=>setPrice(String(p))}/>
+    <div>
+      <label style={lbl}>PRECIO DE CONSIGNACIÓN (USD) *</label>
+      <input style={{...inp,fontSize:22,fontWeight:900,color:G,padding:"12px 14px"}} value={price} onChange={e=>setPrice(e.target.value)} placeholder="0" type="number"/>
+      {comm&&<div style={{marginTop:6,background:"#111",borderRadius:10,padding:"8px 12px",display:"flex",justifyContent:"space-between"}}>
+        <span style={{color:"#444",fontSize:13}}>Tu comisión ({Math.round(comm.rate*100)}%)</span>
+        <span style={{color:G,fontWeight:800}}>${comm.amount.toFixed(0)}</span>
+      </div>}
+    </div>
+    <button onClick={save} style={{background:G,color:BK,border:"none",borderRadius:12,padding:"14px",fontWeight:900,fontSize:15,cursor:"pointer"}}>Registrar bici →</button>
+  </div>;
+}
+
+function App(){
+  const [tab,setTab]=useState("intake");
+  const [inv,setInv]=useState([]);
+  const [editing,setEditing]=useState(null);
+  const [toast,setToast]=useState("");
+  const showToast=msg=>{setToast(msg);setTimeout(()=>setToast(""),2500);};
+  const TABS=[{id:"intake",label:"📥 Recibir"},{id:"catalog",label:"🗂 Catálogo"},{id:"commissions",label:"💰 Comisiones"}];
+  return <div style={{fontFamily:"'Segoe UI',system-ui,sans-serif",background:BK,minHeight:"100vh",color:"#fff",maxWidth:480,margin:"0 auto",paddingBottom:40}}>
+    <div style={{background:"#080808",borderBottom:"1px solid #181818",padding:"14px 16px 10px",position:"sticky",top:0,zIndex:20}}>
+      <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12}}>
+        <div style={{background:G,borderRadius:8,width:32,height:32,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16}}>🚲</div>
+        <div><div style={{fontWeight:900,fontSize:15,letterSpacing:-0.5}}>VMC Bikes</div><div style={{color:"#333",fontSize:10}}>Sistema de consignación</div></div>
+        {toast&&<div style={{marginLeft:"auto",background:G,color:BK,borderRadius:8,padding:"4px 12px",fontSize:11,fontWeight:800}}>{toast}</div>}
+      </div>
+      <div style={{display:"flex",gap:6}}>
+        {TABS.map(t=><button key={t.id} onClick={()=>setTab(t.id)} style={{flex:1,background:tab===t.id?G:"#141414",color:tab===t.id?BK:"#444",border:"none",borderRadius:8,padding:"8px 4px",fontSize:11,fontWeight:700,cursor:"pointer"}}>{t.label}</button>)}
+      </div>
+    </div>
+    <div style={{padding:"16px 14px"}}>
+      {tab==="intake"&&<IntakeForm onSave={b=>{setInv(p=>[b,...p]);showToast("✓ Bici registrada");setTab("catalog");}}/>}
+      {tab==="catalog"&&<div>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+          <div><div style={{fontWeight:800,fontSize:17}}>Catálogo</div><div style={{color:"#333",fontSize:12}}>{inv.length} bici{inv.length!==1?"s":""} en consignación</div></div>
+          <button onClick={()=>setTab("intake")} style={{background:G,color:BK,border:"none",borderRadius:8,padding:"8px 14px",fontWeight:800,fontSize:12,cursor:"pointer"}}>+ Nueva</button>
+        </div>
+        {inv.length===0?<div style={{textAlign:"center",padding:"60px 20px"}}><div style={{fontSize:44,marginBottom:10}}>🚲</div><div style={{color:"#2a2a2a",fontSize:15,fontWeight:700}}>Sin bicis aún</div></div>
+          :<div style={{display:"flex",flexDirection:"column",gap:12}}>{inv.map(b=><Card key={b.id} bike={b} onEdit={setEditing}/>)}</div>}
+      </div>}
+      {tab==="commissions"&&<div><div style={{marginBottom:16}}><div style={{fontWeight:800,fontSize:17,marginBottom:2}}>Comisiones & Política</div></div><CommTable/></div>}
+    </div>
+    {editing&&<AdminEdit bike={editing} onSave={u=>{setInv(p=>p.map(b=>b.id===u.id?u:b));setEditing(null);showToast("✓ Guardado");}} onClose={()=>setEditing(null)}/>}
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
